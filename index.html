@@ -1,0 +1,1648 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tracker Anxiété — Suivi Thérapeutique</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+:root {
+  --bg:#0f1117; --surface:#1a1d27; --surface2:#222638; --border:#2e3349;
+  --accent:#6c8eff; --accent2:#a78bfa; --green:#34d399; --red:#f87171;
+  --orange:#fb923c; --yellow:#fbbf24; --text:#e2e8f0; --text-dim:#94a3b8;
+  --text-faint:#475569; --radius:12px; --radius-sm:8px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;min-height:100vh;padding:20px 14px 90px;}
+@keyframes popS{0%{transform:scale(0.6);}60%{transform:scale(1.3);}100%{transform:scale(1);}}
+.header{text-align:center;margin-bottom:24px;}
+.header h1{font-size:1.35rem;font-weight:700;letter-spacing:-0.02em;}
+.header p{font-size:0.78rem;color:var(--text-dim);margin-top:5px;}
+.badge{display:inline-flex;align-items:center;gap:5px;background:#1e2a4a;border:1px solid #3b4d7a;color:var(--accent);font-size:0.68rem;font-weight:600;padding:3px 10px;border-radius:20px;margin-top:8px;letter-spacing:0.04em;}
+
+/* PENDING ACTIONS */
+.pending-section{margin-bottom:16px;}
+.pending-card{background:rgba(251,191,36,0.06);border:1px solid rgba(251,191,36,0.3);border-radius:var(--radius);padding:14px;margin-bottom:8px;}
+.pending-card.expired{background:rgba(248,113,113,0.06);border-color:rgba(248,113,113,0.35);}
+.pending-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;}
+.pending-title{font-size:0.82rem;font-weight:600;color:var(--text);flex:1;padding-right:8px;}
+.pending-meta{font-size:0.65rem;color:var(--text-faint);font-family:'JetBrains Mono',monospace;white-space:nowrap;}
+.pending-subtitle{font-size:0.72rem;color:var(--yellow);margin-bottom:10px;}
+.pending-card.expired .pending-subtitle{color:var(--red);}
+.pending-actions{display:flex;gap:8px;}
+.pend-btn{flex:1;padding:8px 10px;border-radius:var(--radius-sm);border:none;font-family:'Inter',sans-serif;font-size:0.75rem;font-weight:700;cursor:pointer;transition:opacity 0.2s;}
+.pend-btn:hover{opacity:0.8;}
+.pend-btn-ok{background:rgba(52,211,153,0.2);color:var(--green);border:1px solid rgba(52,211,153,0.4);}
+.pend-btn-fail{background:rgba(248,113,113,0.2);color:var(--red);border:1px solid rgba(248,113,113,0.4);}
+
+/* TABS */
+.tabs{display:flex;gap:3px;margin-bottom:18px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:4px;}
+.tab{flex:1;padding:7px 3px;text-align:center;font-size:0.66rem;font-weight:600;color:var(--text-dim);cursor:pointer;border-radius:var(--radius-sm);transition:all 0.2s;text-transform:uppercase;letter-spacing:0.04em;}
+.tab.active{background:var(--surface2);color:var(--text);border:1px solid var(--border);}
+.tab-content{display:none;}
+.tab-content.active{display:block;}
+
+/* STATS */
+.stats-row{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:16px;}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px;text-align:center;}
+.stat-value{font-size:1.9rem;font-weight:700;font-family:'JetBrains Mono',monospace;line-height:1;}
+.stat-label{font-size:0.63rem;color:var(--text-dim);margin-top:4px;text-transform:uppercase;letter-spacing:0.06em;}
+.stat-green{color:var(--green);} .stat-red{color:var(--red);} .stat-yellow{color:var(--yellow);} .stat-accent{color:var(--accent);}
+
+/* SECTION */
+.section{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;margin-bottom:14px;}
+.section-title{font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:var(--text-dim);margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+.section-title::after{content:'';flex:1;height:1px;background:var(--border);}
+
+/* FORM */
+.form-group{margin-bottom:14px;}
+label{display:block;font-size:0.76rem;font-weight:500;color:var(--text-dim);margin-bottom:7px;}
+textarea,input[type="text"],input[type="date"]{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-family:'Inter',sans-serif;font-size:0.83rem;padding:9px 11px;resize:vertical;transition:border-color 0.2s;outline:none;}
+textarea:focus,input:focus{border-color:var(--accent);}
+textarea{min-height:72px;}
+input[type="range"]{-webkit-appearance:none;width:100%;height:5px;background:var(--border);border-radius:3px;outline:none;cursor:pointer;}
+input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:17px;height:17px;border-radius:50%;background:var(--accent);cursor:pointer;border:2px solid var(--bg);}
+.slider-row{display:flex;align-items:center;gap:10px;}
+.slider-val{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:1.1rem;min-width:26px;text-align:center;}
+
+/* TOGGLES */
+.toggle-group{display:flex;gap:7px;flex-wrap:wrap;}
+.toggle-btn{padding:7px 13px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--bg);color:var(--text-dim);font-size:0.76rem;font-weight:500;cursor:pointer;transition:all 0.15s;font-family:'Inter',sans-serif;}
+.toggle-btn:hover{border-color:var(--accent);color:var(--text);}
+.toggle-btn.act-green{background:rgba(52,211,153,0.15);border-color:var(--green);color:var(--green);}
+.toggle-btn.act-red{background:rgba(248,113,113,0.15);border-color:var(--red);color:var(--red);}
+.toggle-btn.act-yellow{background:rgba(251,191,36,0.15);border-color:var(--yellow);color:var(--yellow);}
+
+/* BUTTONS */
+.btn-primary{width:100%;padding:13px;background:var(--accent);color:white;border:none;border-radius:var(--radius-sm);font-family:'Inter',sans-serif;font-size:0.88rem;font-weight:700;cursor:pointer;transition:opacity 0.2s;}
+.btn-primary:hover{opacity:0.85;}
+.btn-secondary{width:100%;padding:9px;background:transparent;color:var(--text-dim);border:1px solid var(--border);border-radius:var(--radius-sm);font-family:'Inter',sans-serif;font-size:0.78rem;font-weight:600;cursor:pointer;transition:all 0.2s;margin-top:8px;}
+.btn-secondary:hover{border-color:var(--accent);color:var(--accent);}
+.btn-danger{width:100%;padding:9px;background:transparent;color:var(--red);border:1px solid rgba(248,113,113,0.3);border-radius:var(--radius-sm);font-family:'Inter',sans-serif;font-size:0.78rem;font-weight:600;cursor:pointer;transition:all 0.2s;margin-top:6px;}
+.btn-danger:hover{background:rgba(248,113,113,0.08);}
+
+/* CHART */
+.chart-wrap{position:relative;height:150px;margin-top:6px;}
+canvas{width:100%!important;}
+
+/* RATIO CHART */
+.ratio-row{display:flex;gap:10px;margin-bottom:12px;}
+.ratio-card{flex:1;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px;text-align:center;}
+.ratio-val{font-size:1.3rem;font-weight:700;font-family:'JetBrains Mono',monospace;}
+.ratio-lbl{font-size:0.6rem;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.05em;margin-top:3px;}
+
+/* EPISODE CARDS */
+.episodes-list{display:flex;flex-direction:column;gap:9px;}
+.ep-card{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:13px;position:relative;}
+.ep-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;}
+.ep-theme{font-size:0.82rem;font-weight:600;color:var(--text);flex:1;padding-right:28px;}
+.ep-date{font-size:0.65rem;color:var(--text-faint);font-family:'JetBrains Mono',monospace;white-space:nowrap;}
+.ep-score-row{display:flex;align-items:center;gap:8px;margin-bottom:7px;}
+.score-bar-wrap{flex:1;height:5px;background:var(--border);border-radius:3px;overflow:hidden;}
+.score-bar{height:100%;border-radius:3px;}
+.score-lbl{font-family:'JetBrains Mono',monospace;font-size:0.73rem;font-weight:700;min-width:22px;}
+.ep-tags{display:flex;flex-wrap:wrap;gap:4px;}
+.tag{font-size:0.62rem;font-weight:600;padding:2px 7px;border-radius:4px;text-transform:uppercase;letter-spacing:0.04em;}
+.tag-good{background:rgba(52,211,153,0.15);color:var(--green);}
+.tag-bad{background:rgba(248,113,113,0.15);color:var(--red);}
+.tag-neutral{background:rgba(148,163,184,0.08);color:var(--text-dim);}
+.tag-pending{background:rgba(251,191,36,0.15);color:var(--yellow);}
+.ep-note{font-size:0.72rem;color:var(--text-dim);margin-top:7px;font-style:italic;border-top:1px solid var(--border);padding-top:7px;}
+.del-btn{position:absolute;top:9px;right:9px;background:none;border:none;color:var(--text-faint);cursor:pointer;font-size:0.82rem;padding:2px 5px;border-radius:4px;transition:color 0.2s;}
+.del-btn:hover{color:var(--red);}
+
+/* CALENDAR */
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:10px;}
+.cal-header{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-bottom:4px;}
+.cal-day-name{text-align:center;font-size:0.6rem;color:var(--text-faint);font-weight:600;text-transform:uppercase;}
+.cal-day{aspect-ratio:1;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:0.65rem;font-family:'JetBrains Mono',monospace;color:var(--text-faint);cursor:default;position:relative;background:var(--bg);border:1px solid transparent;}
+.cal-day.has-ep{background:rgba(108,142,255,0.15);border-color:rgba(108,142,255,0.3);color:var(--accent);cursor:pointer;font-weight:700;}
+.cal-day.has-ep.high{background:rgba(248,113,113,0.15);border-color:rgba(248,113,113,0.3);color:var(--red);}
+.cal-day.has-ep.med{background:rgba(251,191,36,0.15);border-color:rgba(251,191,36,0.3);color:var(--yellow);}
+.cal-day.today{border-color:var(--accent2)!important;}
+.cal-day.empty{background:transparent;border:none;}
+.cal-dot{width:4px;height:4px;background:currentColor;border-radius:50%;position:absolute;bottom:3px;left:50%;transform:translateX(-50%);}
+.cal-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+.cal-nav-btn{background:none;border:1px solid var(--border);color:var(--text-dim);padding:4px 10px;border-radius:var(--radius-sm);cursor:pointer;font-size:0.75rem;}
+.cal-nav-btn:hover{border-color:var(--accent);color:var(--accent);}
+.cal-month-label{font-size:0.82rem;font-weight:600;color:var(--text);}
+
+/* PROGRESS */
+.progress-wrap{height:8px;background:var(--border);border-radius:4px;overflow:hidden;margin:6px 0;}
+.progress-bar{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:4px;transition:width 0.5s;}
+
+/* SMILEY GRID */
+.smiley-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:14px;}
+.smiley-cell{display:flex;flex-direction:column;align-items:center;gap:2px;}
+.smiley-emoji{font-size:1.55rem;line-height:1;transition:all 0.3s;position:relative;}
+.smiley-emoji.locked{filter:grayscale(1) opacity(0.18);cursor:default;}
+.smiley-emoji.unlocked{filter:none;animation:pop 0.4s ease;}
+.smiley-emoji.fail{filter:grayscale(1) opacity(0.25) sepia(1);cursor:default;}
+.smiley-emoji.future{filter:grayscale(1) opacity(0.08);cursor:default;}
+.smiley-day-num{font-size:0.55rem;font-family:'JetBrains Mono',monospace;color:var(--text-faint);font-weight:600;}
+.smiley-day-num.unlocked{color:var(--green);}
+.smiley-day-num.fail{color:var(--red);}
+@keyframes pop{0%{transform:scale(0.5);}60%{transform:scale(1.25);}100%{transform:scale(1);}}
+.smiley-legend{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px;justify-content:center;}
+.smiley-legend span{font-size:0.62rem;color:var(--text-faint);}
+.unlock-banner{background:linear-gradient(135deg,rgba(108,142,255,0.12),rgba(167,139,250,0.12));border:1px solid rgba(108,142,255,0.3);border-radius:var(--radius-sm);padding:10px 14px;text-align:center;margin-top:10px;display:none;}
+.unlock-banner.show{display:block;}
+.unlock-banner .msg{font-size:0.82rem;font-weight:700;color:var(--accent);}
+.unlock-banner .sub{font-size:0.68rem;color:var(--text-dim);margin-top:3px;}
+
+/* PROMPT */
+.prompt-box{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:13px;font-size:0.72rem;line-height:1.75;color:var(--text-dim);white-space:pre-wrap;}
+.copy-btn{width:100%;padding:9px;background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:var(--radius-sm);font-family:'Inter',sans-serif;font-size:0.78rem;font-weight:600;cursor:pointer;transition:all 0.2s;margin-top:9px;}
+.copy-btn:hover{border-color:var(--accent);color:var(--accent);}
+
+/* EMPTY */
+.empty{text-align:center;padding:28px 14px;color:var(--text-faint);font-size:0.78rem;}
+
+/* TOAST */
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(70px);font-size:0.78rem;font-weight:700;padding:9px 18px;border-radius:22px;transition:transform 0.3s;z-index:200;color:#0f1117;}
+.toast.show{transform:translateX(-50%) translateY(0);}
+
+/* TREND ARROW */
+.trend{font-size:0.7rem;margin-left:4px;}
+.trend-up{color:var(--red);}
+.trend-down{color:var(--green);}
+.trend-flat{color:var(--text-faint);}
+
+/* ROUTINE */
+.routine-check-row{display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);transition:border-color 0.2s;}
+.routine-check-row.done{border-color:rgba(52,211,153,0.4);background:rgba(52,211,153,0.05);}
+.routine-check{width:28px;height:28px;border-radius:50%;border:2px solid var(--border);background:transparent;color:var(--text-dim);font-size:1rem;cursor:pointer;transition:all 0.2s;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-family:'Inter',sans-serif;}
+.routine-check.done{background:var(--green);border-color:var(--green);color:#0f1117;font-size:0.8rem;}
+.routine-check-label{flex:1;display:flex;justify-content:space-between;align-items:center;font-size:0.75rem;color:var(--text-dim);}
+.routine-check-label.done{color:var(--text);}
+.routine-time{font-size:0.65rem;color:var(--text-faint);white-space:nowrap;margin-left:6px;}
+</style>
+</head>
+<body>
+
+<!-- BANNIÈRE D'ERREUR VISIBLE (debug) -->
+<div id="errorBanner" style="display:none;position:fixed;top:0;left:0;right:0;background:#f87171;color:#0f1117;padding:10px 14px;font-size:0.72rem;font-family:monospace;z-index:9999;line-height:1.4;max-height:40vh;overflow:auto;">
+  <strong>⚠️ Erreur détectée :</strong>
+  <div id="errorBannerMsg"></div>
+  <button onclick="document.getElementById('errorBanner').style.display='none'" style="margin-top:6px;background:#0f1117;color:#f87171;border:none;padding:4px 10px;border-radius:5px;font-size:0.7rem;font-weight:700;">Fermer</button>
+</div>
+
+<div class="header">
+  <h1>Tracker Anxiété</h1>
+  <p>Protocole ACT/TCC — Suivi thérapeutique 30j</p>
+  <span class="badge">⏱ Règle 72h active</span>
+</div>
+
+<!-- PENDING 72H ACTIONS -->
+<div class="pending-section" id="pendingSection" style="display:none;">
+  <div class="section-title" style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:var(--yellow);margin-bottom:10px;">
+    ⚡ Actions en attente
+  </div>
+  <div id="pendingList"></div>
+</div>
+
+<!-- TABS -->
+<div class="tabs" style="grid-template-columns:repeat(6,1fr);">
+  <div class="tab active" onclick="switchTab('dashboard')">📊 Stats</div>
+  <div class="tab" onclick="switchTab('routine')">🔄 Routine</div>
+  <div class="tab" onclick="switchTab('calendrier')">📅 Cal.</div>
+  <div class="tab" onclick="switchTab('saisie')">➕ Saisie</div>
+  <div class="tab" onclick="switchTab('historique')">📋 Hist.</div>
+  <div class="tab" onclick="switchTab('prompt')">🤖 Prompt</div>
+</div>
+
+<!-- ===== DASHBOARD ===== -->
+<div class="tab-content active" id="tab-dashboard">
+
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-value stat-accent" id="statTotal">0</div>
+      <div class="stat-label">Épisodes</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value stat-yellow" id="statAvg">—</div>
+      <div class="stat-label">Intensité moy.</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value stat-red" id="statVerif">0</div>
+      <div class="stat-label">Vérif. méd.</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value stat-green" id="statDef">0%</div>
+      <div class="stat-label">Défusion imm.</div>
+    </div>
+  </div>
+
+  <!-- PROTOCOLE -->
+  <div class="section">
+    <div class="section-title">🗓 Protocole 30 jours</div>
+    <div id="protocolBlock">
+      <div style="font-size:0.73rem;color:var(--text-dim);margin-bottom:7px;">
+        Démarré le <strong id="protocolStart">—</strong> · Jour <strong id="protocolDay">0</strong>/30
+      </div>
+      <div class="progress-wrap"><div class="progress-bar" id="monthBar" style="width:0%"></div></div>
+      <div style="display:flex;justify-content:space-between;margin-top:5px;">
+        <span style="font-size:0.62rem;color:var(--text-faint);">Début</span>
+        <span style="font-size:0.62rem;color:var(--yellow);">J14 → premiers effets</span>
+        <span style="font-size:0.62rem;color:var(--text-faint);">J30</span>
+      </div>
+    </div>
+    <div id="noProtocol" style="font-size:0.73rem;color:var(--text-faint);display:none;">Enregistre le premier épisode pour démarrer le protocole.</div>
+
+    <!-- SMILEY GRID -->
+    <div id="smileySection" style="display:none;">
+      <div style="font-size:0.7rem;color:var(--text-dim);margin:14px 0 8px;text-align:center;letter-spacing:0.04em;text-transform:uppercase;font-weight:600;">🏆 Smileys débloqués — un par jour respecté</div>
+      <div class="smiley-grid" id="smileyGrid"></div>
+      <div class="smiley-legend">
+        <span>✅ Débloqué</span>
+        <span>❌ Craqué ce jour</span>
+        <span>⬜ À venir</span>
+      </div>
+      <div class="unlock-banner" id="unlockBanner">
+        <div class="msg" id="unlockMsg"></div>
+        <div class="sub" id="unlockSub"></div>
+      </div>
+
+      <!-- ROUTINE CAL — juste sous les smileys -->
+      <div style="margin-top:18px;">
+        <div style="font-size:0.68rem;font-weight:700;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:8px;">🔄 Routine quotidienne — 20 juin → 21 juillet</div>
+        <div style="font-size:0.6rem;color:var(--text-faint);margin-bottom:8px;display:flex;gap:5px;flex-wrap:wrap;">
+          <span style="background:rgba(52,211,153,0.2);color:var(--green);padding:1px 6px;border-radius:3px;">5/5 vert</span>
+          <span style="background:rgba(251,191,36,0.2);color:var(--yellow);padding:1px 6px;border-radius:3px;">4/5 jaune</span>
+          <span style="background:rgba(251,146,60,0.2);color:var(--orange);padding:1px 6px;border-radius:3px;">3/5 orange</span>
+          <span style="background:rgba(248,113,113,0.2);color:var(--red);padding:1px 6px;border-radius:3px;">≤2/5 rouge</span>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-bottom:4px;">
+          <div style="font-size:0.5rem;color:var(--text-faint);text-align:center;">Lu</div><div style="font-size:0.5rem;color:var(--text-faint);text-align:center;">Ma</div><div style="font-size:0.5rem;color:var(--text-faint);text-align:center;">Me</div><div style="font-size:0.5rem;color:var(--text-faint);text-align:center;">Je</div><div style="font-size:0.5rem;color:var(--text-faint);text-align:center;">Ve</div><div style="font-size:0.5rem;color:var(--text-faint);text-align:center;">Sa</div><div style="font-size:0.5rem;color:var(--text-faint);text-align:center;">Di</div>
+        </div>
+        <div id="dashRoutineCal" style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- COURBE ANXIÉTÉ -->
+  <div class="section">
+    <div class="section-title">📈 Courbe d'anxiété</div>
+    <div style="font-size:0.65rem;color:var(--text-faint);margin-bottom:6px;">Intensité 0–10 par jour · 0 = pas d'anxiété (la courbe reste au plancher)</div>
+    <div style="font-size:0.62rem;color:var(--text-faint);margin-bottom:8px;display:flex;gap:8px;flex-wrap:wrap;">
+      <span style="display:inline-flex;align-items:center;gap:3px;"><span style="width:8px;height:8px;border-radius:50%;background:#34d399;display:inline-block;"></span>Bien géré (&lt;2 actes négatifs)</span>
+      <span style="display:inline-flex;align-items:center;gap:3px;"><span style="width:8px;height:8px;border-radius:50%;background:#f87171;display:inline-block;"></span>Mal géré (≥2 actes négatifs)</span>
+    </div>
+    <div class="chart-wrap" style="height:175px;"><canvas id="chartIntensity"></canvas></div>
+    <div id="chartIntensityEmpty" class="empty" style="display:none;">Le suivi démarre le 21 juin</div>
+  </div>
+
+  <!-- RATIOS -->
+  <div class="section">
+    <div class="section-title">📊 Ratios comportementaux</div>
+    <div class="ratio-row">
+      <div class="ratio-card">
+        <div class="ratio-val" id="ratioVerif" style="color:var(--red);">—</div>
+        <div class="ratio-lbl">Ratio vérif.</div>
+      </div>
+      <div class="ratio-card">
+        <div class="ratio-val" id="ratioReass" style="color:var(--orange);">—</div>
+        <div class="ratio-lbl">Ratio réassur.</div>
+      </div>
+      <div class="ratio-card">
+        <div class="ratio-val" id="ratio72h" style="color:var(--green);">—</div>
+        <div class="ratio-lbl">Ratio 72h ok</div>
+      </div>
+    </div>
+    <div class="chart-wrap"><canvas id="chartRatios"></canvas></div>
+    <div id="chartRatiosEmpty" class="empty" style="display:none;">Besoin d'au moins 4 épisodes pour les tendances</div>
+  </div>
+
+  <!-- THÉMATIQUES -->
+  <div class="section">
+    <div class="section-title">🎯 Thématiques récurrentes</div>
+    <div id="themesList"><div class="empty">Aucune donnée</div></div>
+  </div>
+
+  <!-- SEMAINE -->
+  <div class="section">
+    <div class="section-title">📅 7 derniers jours</div>
+    <div id="weekStats"><div class="empty">Aucun épisode récent</div></div>
+  </div>
+
+</div>
+
+<!-- ===== ROUTINE QUOTIDIENNE ===== -->
+<div class="tab-content" id="tab-routine">
+
+  <!-- CIRCUIT TYPE -->
+  <div class="section" style="background:linear-gradient(135deg,rgba(108,142,255,0.07),rgba(167,139,250,0.07));border-color:rgba(108,142,255,0.25);">
+    <div class="section-title" style="color:var(--accent);">🧠 Mécanisme — à relire lors d'une anxiété</div>
+    <div style="font-size:0.78rem;line-height:1.75;color:var(--text-dim);">
+      <p style="margin-bottom:8px;">Ce que tu ressens — peur, urgence de vérifier — <strong style="color:var(--text);">c'est ton hippocampe qui tire l'alarme</strong>. Pas ton cœur. Pas ton rein. Ton cerveau.</p>
+      <p style="margin-bottom:8px;">⚠️ <strong style="color:var(--yellow);">Le piège :</strong> Vérifier = dose de dopamine = soulagement immédiat. Mais le cerveau enregistre <em>"j'avais raison de m'inquiéter"</em>. La prochaine alarme sera plus forte. C'est une addiction.</p>
+      <p style="margin-bottom:8px;">🔄 <strong style="color:var(--red);">Le cycle :</strong> Sensation → Alarme → Vérification → Dopamine → Sevrage → Alarme plus forte → ...</p>
+      <p>✅ <strong style="color:var(--green);">La sortie :</strong> Laisser l'alarme sonner sans y répondre. L'anxiété monte, plafonne et redescend <em>d'elle-même</em> en 20–40 min. Chaque fois que tu tiens, le circuit se recalibre.</p>
+    </div>
+  </div>
+
+  <!-- CHECKER AUJOURD'HUI -->
+  <div class="section">
+    <div class="section-title">🔄 Routine — <span id="routineDateLabel" style="color:var(--accent);text-transform:none;font-weight:600;letter-spacing:0;font-size:0.8rem;"></span></div>
+
+    <div class="form-group" style="margin-bottom:14px;">
+      <label>📅 Jour à remplir (modifiable rétroactivement)</label>
+      <input type="date" id="routineDatePicker" onchange="changeRoutineDate(this.value)" style="width:100%;">
+    </div>
+
+    <div style="font-size:0.68rem;color:var(--text-faint);margin-bottom:14px;">5 min · 5s inspire / 5s expire · En <strong>préventif</strong>, pas uniquement en réactif.</div>
+
+    <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px;">
+
+      <div class="routine-check-row" id="rowcc1">
+        <button class="routine-check" id="cc1" onclick="toggleRoutine('cc1')">○</button>
+        <div class="routine-check-label" id="lblcc1">
+          <span>❤️ Cohérence cardiaque — Matin</span>
+          <span class="routine-time">🌅 ~07h00</span>
+        </div>
+      </div>
+
+      <div class="routine-check-row" id="rowcc2">
+        <button class="routine-check" id="cc2" onclick="toggleRoutine('cc2')">○</button>
+        <div class="routine-check-label" id="lblcc2">
+          <span>❤️ Cohérence cardiaque — Midi</span>
+          <span class="routine-time">☀️ ~13h00</span>
+        </div>
+      </div>
+
+      <div class="routine-check-row" id="rowcc3">
+        <button class="routine-check" id="cc3" onclick="toggleRoutine('cc3')">○</button>
+        <div class="routine-check-label" id="lblcc3">
+          <span>❤️ Cohérence cardiaque — Soir</span>
+          <span class="routine-time">🌙 ~22h00</span>
+        </div>
+      </div>
+
+      <div id="anchorPhrase" style="background:var(--bg);border:1px solid rgba(167,139,250,0.3);border-radius:var(--radius-sm);padding:10px 13px;font-size:0.8rem;font-style:italic;color:var(--accent2);line-height:1.55;margin-top:4px;"></div>
+
+      <div class="routine-check-row" id="rowanchor1">
+        <button class="routine-check" id="anchor1" onclick="toggleRoutine('anchor1')">○</button>
+        <div class="routine-check-label" id="lblanchor1">
+          <span>💬 Phrase d'ancrage dite à voix haute</span>
+          <span class="routine-time">🌅 Matin</span>
+        </div>
+      </div>
+
+      <div class="routine-check-row" id="rowscan1">
+        <button class="routine-check" id="scan1" onclick="toggleRoutine('scan1')">○</button>
+        <div class="routine-check-label" id="lblscan1">
+          <span>🔍 Observation corporelle neutre — Soir</span>
+          <span class="routine-time">🌙 ~21h30</span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- SCORE -->
+    <div style="text-align:center;padding:14px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);">
+      <div id="routineScoreVal" style="font-size:2.2rem;font-weight:700;font-family:'JetBrains Mono',monospace;">0/5</div>
+      <div style="font-size:0.62rem;color:var(--text-faint);text-transform:uppercase;letter-spacing:0.06em;margin-top:2px;">tâches du jour</div>
+      <div id="routineScoreMsg" style="font-size:0.75rem;margin-top:8px;"></div>
+    </div>
+  </div>
+
+  <!-- CALENDRIER 30J ROUTINE -->
+  <div class="section">
+    <div class="section-title">🗓 Challenge routine 20 juin → 21 juillet</div>
+    <div style="font-size:0.68rem;color:var(--text-faint);margin-bottom:12px;">
+      <span style="background:rgba(52,211,153,0.2);color:var(--green);padding:2px 7px;border-radius:4px;margin-right:4px;">5/5</span>
+      <span style="background:rgba(251,191,36,0.2);color:var(--yellow);padding:2px 7px;border-radius:4px;margin-right:4px;">4/5</span>
+      <span style="background:rgba(251,146,60,0.2);color:var(--orange);padding:2px 7px;border-radius:4px;margin-right:4px;">3/5</span>
+      <span style="background:rgba(248,113,113,0.2);color:var(--red);padding:2px 7px;border-radius:4px;">≤2/5</span>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-bottom:6px;">
+      <div style="font-size:0.55rem;color:var(--text-faint);text-align:center;">Lu</div>
+      <div style="font-size:0.55rem;color:var(--text-faint);text-align:center;">Ma</div>
+      <div style="font-size:0.55rem;color:var(--text-faint);text-align:center;">Me</div>
+      <div style="font-size:0.55rem;color:var(--text-faint);text-align:center;">Je</div>
+      <div style="font-size:0.55rem;color:var(--text-faint);text-align:center;">Ve</div>
+      <div style="font-size:0.55rem;color:var(--text-faint);text-align:center;">Sa</div>
+      <div style="font-size:0.55rem;color:var(--text-faint);text-align:center;">Di</div>
+    </div>
+    <div id="routineCalGrid" style="display:grid;grid-template-columns:repeat(7,1fr);gap:5px;"></div>
+  </div>
+
+</div>
+
+<!-- ===== CALENDRIER ===== -->
+<div class="tab-content" id="tab-calendrier">
+  <div class="section">
+    <div class="section-title">📅 Vue calendrier</div>
+    <div class="cal-nav">
+      <button class="cal-nav-btn" onclick="calPrev()">← Préc.</button>
+      <span class="cal-month-label" id="calLabel">—</span>
+      <button class="cal-nav-btn" onclick="calNext()">Suiv. →</button>
+    </div>
+    <div class="cal-header">
+      <div class="cal-day-name">Lu</div><div class="cal-day-name">Ma</div>
+      <div class="cal-day-name">Me</div><div class="cal-day-name">Je</div>
+      <div class="cal-day-name">Ve</div><div class="cal-day-name">Sa</div>
+      <div class="cal-day-name">Di</div>
+    </div>
+    <div class="cal-grid" id="calGrid"></div>
+    <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+      <span style="font-size:0.65rem;color:var(--text-faint);">
+        <span style="background:rgba(248,113,113,0.15);border:1px solid rgba(248,113,113,0.3);padding:2px 6px;border-radius:4px;color:var(--red);">Rouge</span> ≥7 · 
+        <span style="background:rgba(251,191,36,0.15);border:1px solid rgba(251,191,36,0.3);padding:2px 6px;border-radius:4px;color:var(--yellow);">Jaune</span> 4–6 · 
+        <span style="background:rgba(108,142,255,0.15);border:1px solid rgba(108,142,255,0.3);padding:2px 6px;border-radius:4px;color:var(--accent);">Bleu</span> ≤3
+      </span>
+    </div>
+    <div id="calDayDetail" style="margin-top:14px;"></div>
+  </div>
+</div>
+
+<!-- ===== SAISIE ===== -->
+<div class="tab-content" id="tab-saisie">
+  <div class="section">
+    <div class="section-title">📝 Nouvel épisode</div>
+
+    <div class="form-group">
+      <label>Date de l'épisode (rétroactif possible)</label>
+      <input type="date" id="inputDate">
+    </div>
+
+    <div class="form-group">
+      <label>Thème / symptôme redouté</label>
+      <textarea id="inputTheme" placeholder="Ex: picotements thoraciques → peur coronaropathie..."></textarea>
+    </div>
+
+    <div class="form-group">
+      <label>Intensité anxieuse au pic (0 → 10)</label>
+      <div class="slider-row">
+        <input type="range" id="inputScore" min="0" max="10" value="5" oninput="updateSlider(this)">
+        <div class="slider-val" id="sliderDisplay">5</div>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Défusion immédiate ?</label>
+      <div class="toggle-group">
+        <button class="toggle-btn" id="defOui" onclick="setToggle('defusion','oui')">✅ Oui</button>
+        <button class="toggle-btn" id="defNon" onclick="setToggle('defusion','non')">❌ Non — a fusionné</button>
+        <button class="toggle-btn" id="defPartiel" onclick="setToggle('defusion','partiel')">⚡ Partiel</button>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Réassurance demandée ?</label>
+      <div class="toggle-group">
+        <button class="toggle-btn" id="reassOui" onclick="setToggle('reassurance','oui')">❌ Oui</button>
+        <button class="toggle-btn" id="reassNon" onclick="setToggle('reassurance','non')">✅ Non</button>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Vérification médicale (bilan, examen, auscultation) ?</label>
+      <div class="toggle-group">
+        <button class="toggle-btn" id="verifOui" onclick="setToggle('verif','oui')">❌ Oui</button>
+        <button class="toggle-btn" id="verifNon" onclick="setToggle('verif','non')">✅ Non</button>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Règle 72h</label>
+      <div class="toggle-group">
+        <button class="toggle-btn" id="h72Oui" onclick="setToggle('h72','oui')">✅ Respectée</button>
+        <button class="toggle-btn" id="h72Non" onclick="setToggle('h72','non')">❌ Non respectée</button>
+        <button class="toggle-btn" id="h72Encours" onclick="setToggle('h72','encours')">⏳ En cours — à valider</button>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Contexte / notes</label>
+      <textarea id="inputNote" placeholder="Contexte émotionnel, stress du moment, déclencheur..."></textarea>
+    </div>
+
+    <button class="btn-primary" onclick="saveEpisode()">💾 Enregistrer</button>
+  </div>
+</div>
+
+<!-- ===== HISTORIQUE ===== -->
+<div class="tab-content" id="tab-historique">
+  <div class="section">
+    <div class="section-title">📋 Tous les épisodes</div>
+    <div id="episodesList" class="episodes-list"><div class="empty">Aucun épisode</div></div>
+    <button class="btn-danger" onclick="confirmClear()">🗑 Effacer toutes les données</button>
+  </div>
+</div>
+
+<!-- ===== PROMPT ===== -->
+<div class="tab-content" id="tab-prompt">
+  <div class="section">
+    <div class="section-title">🤖 Prompt Coach Psy</div>
+    <p style="font-size:0.73rem;color:var(--text-dim);margin-bottom:11px;">Copie dans une nouvelle conversation Claude pour activer le mode thérapeute ACT/TCC.</p>
+    <div class="prompt-box" id="promptDisplay"></div>
+    <button class="copy-btn" onclick="copyPrompt()">📋 Copier le prompt</button>
+  </div>
+
+  <!-- SAUVEGARDE / RESTAURATION -->
+  <div class="section" style="margin-top:14px;border-color:rgba(52,211,153,0.3);background:rgba(52,211,153,0.04);">
+    <div class="section-title" style="color:var(--green);">💾 Sauvegarde des données</div>
+    <p style="font-size:0.73rem;color:var(--text-dim);margin-bottom:12px;">Télécharge une sauvegarde JSON de tous tes épisodes et routines. À faire régulièrement — et surtout avant de changer de fichier.</p>
+    <button class="btn-primary" style="background:var(--green);margin-bottom:10px;" onclick="downloadBackup()">⬇️ Télécharger la sauvegarde (.json)</button>
+    <div style="margin-top:8px;">
+      <p style="font-size:0.73rem;color:var(--text-dim);margin-bottom:8px;">Restaurer depuis une sauvegarde :</p>
+      <input type="file" id="restoreFile" accept=".json" onchange="restoreBackup(this)" style="font-size:0.75rem;color:var(--text-dim);width:100%;">
+    </div>
+  </div>
+
+  <div class="section" style="margin-top:14px;">
+    <div class="section-title">📤 Export données pour Claude</div>
+    <p style="font-size:0.73rem;color:var(--text-dim);margin-bottom:11px;">Colle ce résumé dans Claude pour analyse du suivi.</p>
+    <div class="prompt-box" id="exportDisplay"></div>
+    <button class="copy-btn" onclick="copyExport()">📋 Copier l'export</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- ===== BARRE 30 SMILEYS FIXE EN BAS ===== -->
+<div id="smileyBar" style="position:fixed;bottom:0;left:0;right:0;background:#0f1117;border-top:1px solid #2e3349;padding:8px 10px 12px;z-index:50;">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;">
+    <span style="font-size:0.58rem;color:#475569;text-transform:uppercase;letter-spacing:0.06em;font-weight:600;">Protocole 30 jours</span>
+    <span style="font-size:0.58rem;color:#475569;" id="smileyBarCount">0 / 30</span>
+  </div>
+  <div id="smileyBarRow" style="display:flex;gap:2px;justify-content:center;align-items:center;"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js';document.head.appendChild(s);"></script>
+<script>
+// ===== STORAGE =====
+const KEY = 'hypocondrie_v3';
+function load() {
+  try { const r = localStorage.getItem(KEY); if(r) return JSON.parse(r); } catch(e){}
+  return { episodes: [] };
+}
+function save() { localStorage.setItem(KEY, JSON.stringify(data)); }
+
+// ===== STATE =====
+let data = load();
+let toggleState = {};
+let chartI = null, chartR = null;
+let selectedRoutineDate = null;
+let calYear, calMonth;
+
+// ===== CONFIGURATION DU PROTOCOLE =====
+// ┌─────────────────────────────────────────────────────────────┐
+// │ Pour lancer un 2e cycle de 30 jours : change CHALLENGE_START │
+// │ (ex: '2026-07-22'). Tout se recale automatiquement.          │
+// │ Les données précédentes restent stockées.                    │
+// └─────────────────────────────────────────────────────────────┘
+// Cycle 1 : 21 juin → 21 juillet 2026
+const CHALLENGE_START = '2026-06-21'; // Smileys + courbe d'anxiété
+const ROUTINE_START   = '2026-06-20'; // Routine notable dès le 20 juin
+
+// ===== INIT =====
+function initApp() {
+  try {
+    const now = new Date();
+    calYear = now.getFullYear();
+    calMonth = now.getMonth();
+    const inp = document.getElementById('inputDate');
+    if(inp) inp.value = toDateStr(now);
+    selectedRoutineDate = todayStr();
+    const rp = document.getElementById('routineDatePicker');
+    if(rp) { rp.value = todayStr(); rp.min = ROUTINE_START; rp.max = todayStr(); }
+    renderAll();
+    renderPending();
+    renderSmileyBar();
+    renderPrompt();
+    renderExport();
+  } catch(err) {
+    console.error('Erreur init:', err);
+    showError('init : ' + (err.message || err));
+  }
+}
+
+// Attend que Chart.js soit chargé (CDN parfois lent sur mobile) avant de dessiner
+function waitForChartThenInit(attempt) {
+  attempt = attempt || 0;
+  if(typeof Chart !== 'undefined' || attempt > 40) {
+    initApp();
+    // Si Chart a fini de charger après coup, on redessine les graphiques
+    if(typeof Chart === 'undefined') {
+      let extra = 0;
+      const poll = setInterval(() => {
+        extra++;
+        if(typeof Chart !== 'undefined') { clearInterval(poll); safe('renderChartIntensity',renderChartIntensity); safe('renderChartRatios',renderChartRatios); }
+        else if(extra > 40) clearInterval(poll);
+      }, 250);
+    }
+  } else {
+    setTimeout(() => waitForChartThenInit(attempt+1), 100);
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => waitForChartThenInit(0));
+
+function toDateStr(d) {
+  // Date LOCALE (pas UTC) pour éviter tout décalage de fuseau horaire
+  const y = d.getFullYear();
+  const m = String(d.getMonth()+1).padStart(2,'0');
+  const day = String(d.getDate()).padStart(2,'0');
+  return `${y}-${m}-${day}`;
+}
+function todayStr() { return toDateStr(new Date()); }
+
+// ===== TABS =====
+function switchTab(name) {
+  const names = ['dashboard','routine','calendrier','saisie','historique','prompt'];
+  document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', names[i]===name));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.toggle('active', c.id==='tab-'+name));
+  if(name==='dashboard') renderAll();
+  if(name==='routine') renderRoutine();
+  if(name==='calendrier') renderCal();
+  if(name==='historique') renderHistory();
+  if(name==='prompt') { renderPrompt(); renderExport(); }
+}
+
+// ===== TOGGLES =====
+const TOGGLE_CONFIGS = {
+  defusion:    { prefix:'def',   opts:{oui:'green',non:'red',partiel:'yellow'} },
+  reassurance: { prefix:'reass', opts:{oui:'red',non:'green'} },
+  verif:       { prefix:'verif', opts:{oui:'red',non:'green'} },
+  h72:         { prefix:'h72',   opts:{oui:'green',non:'red',encours:'yellow'} }
+};
+function setToggle(field, value) {
+  toggleState[field] = value;
+  const cfg = TOGGLE_CONFIGS[field];
+  Object.keys(cfg.opts).forEach(opt => {
+    const id = cfg.prefix + opt.charAt(0).toUpperCase() + opt.slice(1);
+    const btn = document.getElementById(id);
+    if(btn) { btn.className = 'toggle-btn'; if(opt===value) btn.classList.add('act-'+cfg.opts[opt]); }
+  });
+}
+function updateSlider(el) {
+  const v = el.value;
+  const d = document.getElementById('sliderDisplay');
+  d.textContent = v;
+  d.style.color = v>=7?'var(--red)':v>=4?'var(--yellow)':'var(--green)';
+}
+
+// ===== SAVE =====
+function saveEpisode() {
+  const theme = document.getElementById('inputTheme').value.trim();
+  if(!theme) { showToast('⚠️ Décris le thème','orange'); return; }
+  if(!toggleState.defusion) { showToast('⚠️ Indique la défusion','orange'); return; }
+  if(!toggleState.verif) { showToast('⚠️ Indique la vérification','orange'); return; }
+  const ep = {
+    id: Date.now(),
+    date: document.getElementById('inputDate').value || todayStr(),
+    theme,
+    score: parseInt(document.getElementById('inputScore').value),
+    defusion: toggleState.defusion,
+    reassurance: toggleState.reassurance||'non',
+    verif: toggleState.verif,
+    h72: toggleState.h72||'encours',
+    note: document.getElementById('inputNote').value.trim()
+  };
+  data.episodes.push(ep);
+  data.episodes.sort((a,b) => b.date.localeCompare(a.date));
+  save();
+  resetForm();
+  showToast('✅ Épisode enregistré','green');
+  renderAll();
+  renderPending();
+  renderExport();
+}
+
+function resetForm() {
+  document.getElementById('inputTheme').value='';
+  document.getElementById('inputNote').value='';
+  document.getElementById('inputScore').value=5;
+  document.getElementById('sliderDisplay').textContent='5';
+  document.getElementById('sliderDisplay').style.color='';
+  document.getElementById('inputDate').value=todayStr();
+  toggleState={};
+  ['defOui','defNon','defPartiel','reassOui','reassNon','verifOui','verifNon','h72Oui','h72Non','h72Encours'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el) el.className='toggle-btn';
+  });
+}
+
+// ===== PENDING 72H =====
+function renderPending() {
+  const section = document.getElementById('pendingSection');
+  const list = document.getElementById('pendingList');
+  const pending = data.episodes.filter(e => e.h72==='encours');
+  if(!pending.length) { section.style.display='none'; return; }
+  section.style.display='block';
+  const now = new Date();
+  list.innerHTML = pending.map(ep => {
+    const epDate = new Date(ep.date);
+    const msDiff = now - epDate;
+    const hElapsed = msDiff / 3600000;
+    const hLeft = Math.max(0, 72-hElapsed);
+    const expired = hLeft === 0;
+    const timeLabel = expired
+      ? `⚠️ 72h ÉCOULÉES — À valider maintenant`
+      : `⏳ ${Math.round(hLeft)}h restantes (depuis le ${epDate.toLocaleDateString('fr-FR')})`;
+    return `
+      <div class="pending-card ${expired?'expired':''}">
+        <div class="pending-header">
+          <div class="pending-title">${ep.theme.slice(0,60)}${ep.theme.length>60?'…':''}</div>
+          <div class="pending-meta">${ep.date.slice(5).replace('-','/')}</div>
+        </div>
+        <div class="pending-subtitle">${timeLabel}</div>
+        <div class="pending-actions">
+          <button class="pend-btn pend-btn-ok" onclick="resolve72h(${ep.id},'oui')">✅ Tenu — 72h respectées</button>
+          <button class="pend-btn pend-btn-fail" onclick="resolve72h(${ep.id},'non')">❌ Craqué — a vérifié</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function resolve72h(id, val) {
+  const ep = data.episodes.find(e=>e.id===id);
+  if(!ep) return;
+  ep.h72 = val;
+  if(val==='non') ep.verif='oui'; // a craqué = a vérifié
+  save();
+  renderPending();
+  renderAll();
+  renderExport();
+  showToast(val==='oui'?'🎉 Bravo — 72h respectées !':'📌 Noté — vérification enregistrée', val==='oui'?'green':'red');
+}
+
+// ===== GESTION D'ERREUR VISIBLE =====
+function showError(msg) {
+  const banner = document.getElementById('errorBanner');
+  const msgEl = document.getElementById('errorBannerMsg');
+  if(banner && msgEl) {
+    msgEl.textContent = msg;
+    banner.style.display = 'block';
+  }
+}
+
+window.addEventListener('error', (e) => {
+  showError((e.message || 'Erreur inconnue') + (e.filename ? ' @ ' + e.filename.split('/').pop() + ':' + e.lineno : ''));
+});
+window.addEventListener('unhandledrejection', (e) => {
+  showError('Promise rejetée : ' + (e.reason?.message || e.reason || 'inconnue'));
+});
+
+// ===== RENDER ALL =====
+// safe() isole chaque rendu : si l'un plante, les autres continuent
+function safe(name, fn) {
+  try { fn(); }
+  catch(err) {
+    console.error('Erreur dans ' + name + ':', err);
+    showError(name + ' : ' + (err.message || err));
+  }
+}
+
+function renderAll() {
+  safe('renderStats', renderStats);
+  safe('renderChartIntensity', renderChartIntensity);
+  safe('renderChartRatios', renderChartRatios);
+  safe('renderThemes', renderThemes);
+  safe('renderWeek', renderWeek);
+  safe('renderProtocol', renderProtocol);
+  safe('renderSmileyBar', renderSmileyBar);
+  safe('renderDashRoutineCal', renderDashRoutineCal);
+}
+
+function renderDashRoutineCal() {
+  const gridEl = document.getElementById('dashRoutineCal');
+  if(!gridEl) return;
+
+  const start = new Date(ROUTINE_START+'T00:00:00');
+  const today = todayStr();
+  const offset = (start.getDay()+6)%7;
+  let html = '';
+  for(let i=0;i<offset;i++) html += '<div></div>';
+
+  for(let i=0;i<31;i++){
+    const d = new Date(start); d.setDate(start.getDate()+i);
+    const dStr = toDateStr(d);
+    const isFuture = dStr > today;
+    const isToday = dStr === today;
+    const score = isFuture ? null : getRoutineScore(dStr);
+    const style = scoreToBg(score, isFuture);
+    const todayRing = isToday ? 'box-shadow:0 0 0 2px var(--accent2);' : '';
+    const label = isFuture ? '' : (score > 0 ? `${score}/5` : (isToday ? '…' : '—'));
+
+    html += `<div style="
+      aspect-ratio:1;border-radius:6px;
+      background:${style.bg};border:1px solid ${style.border};
+      display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+      ${todayRing}cursor:default;
+    " title="J${i+1} · ${dStr}${score!==null?' · '+score+'/5':''}">
+      <div style="font-size:0.58rem;color:${isFuture?'#2a2e42':style.color};font-weight:700;font-family:'JetBrains Mono',monospace;">${i+1}</div>
+      <div style="font-size:0.48rem;color:${isFuture?'transparent':style.color};">${label}</div>
+    </div>`;
+  }
+  gridEl.innerHTML = html;
+}
+
+function renderStats() {
+  const eps = data.episodes;
+  document.getElementById('statTotal').textContent = eps.length;
+  if(eps.length) {
+    const avg = (eps.reduce((s,e)=>s+e.score,0)/eps.length).toFixed(1);
+    document.getElementById('statAvg').textContent = avg;
+  } else { document.getElementById('statAvg').textContent='—'; }
+  document.getElementById('statVerif').textContent = eps.filter(e=>e.verif==='oui').length;
+  const defPct = eps.length ? Math.round(eps.filter(e=>e.defusion==='oui').length/eps.length*100) : 0;
+  document.getElementById('statDef').textContent = defPct+'%';
+
+  // Ratios
+  if(eps.length) {
+    const verifR = Math.round(eps.filter(e=>e.verif==='oui').length/eps.length*100);
+    const reassR = Math.round(eps.filter(e=>e.reassurance==='oui').length/eps.length*100);
+    const h72Done = eps.filter(e=>e.h72!=='encours');
+    const h72R = h72Done.length ? Math.round(h72Done.filter(e=>e.h72==='oui').length/h72Done.length*100) : null;
+    document.getElementById('ratioVerif').textContent = verifR+'%';
+    document.getElementById('ratioReass').textContent = reassR+'%';
+    document.getElementById('ratio72h').textContent = h72R!==null ? h72R+'%' : '—';
+  }
+}
+
+// Épisodes ponctuels ANTÉRIEURS au challenge (historique) — vide par défaut
+// Pour ajouter un historique : { date:'2026-05-05', score:8, theme:'...' }
+const HISTORICAL_EPISODES = [
+];
+
+// Compte les actes de gestion négatifs d'un épisode
+// Négatif = fusion, réassurance, vérification, ou 72h non respectée
+function countNegativeActs(ep) {
+  let n = 0;
+  if(ep.defusion === 'non') n++;        // a fusionné
+  if(ep.reassurance === 'oui') n++;     // a demandé réassurance
+  if(ep.verif === 'oui') n++;           // a vérifié médicalement
+  if(ep.h72 === 'non') n++;             // n'a pas tenu 72h
+  return n;
+}
+
+function renderChartIntensity() {
+  const canvas = document.getElementById('chartIntensity');
+  const empty = document.getElementById('chartIntensityEmpty');
+  if(!canvas) return;
+  if(typeof Chart === 'undefined') { canvas.style.display='none'; if(empty){empty.style.display='block';empty.textContent='Graphique en cours de chargement…';} return; }
+
+  // Tous les épisodes triés par date, meilleur score par jour
+  const epByDate = {};
+  (data.episodes || []).forEach(e => {
+    if(!e.date) return;
+    if(!epByDate[e.date] || e.score > epByDate[e.date].score) epByDate[e.date] = e;
+  });
+
+  // Séparer : passé (avant ROUTINE_START) = ponctuel · à partir de ROUTINE_START = journalier
+  const pastDates = Object.keys(epByDate).filter(d => d < ROUTINE_START).sort();
+
+  // Partie 1 : points ponctuels du passé (uniquement les jours avec épisode)
+  const pastLabels = [], pastScores = [], pastTips = [], pastNeg = [];
+  pastDates.forEach(d => {
+    const ep = epByDate[d];
+    pastLabels.push(new Date(d+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'2-digit'}));
+    pastScores.push(ep.score);
+    pastTips.push(ep.theme || '');
+    pastNeg.push(countNegativeActs(ep));
+  });
+
+  // Partie 2 : journalier de ROUTINE_START à aujourd'hui (0 si rien)
+  const dayLabels = [], dayScores = [], dayTips = [], dayNeg = [];
+  const cur = new Date(ROUTINE_START+'T00:00:00');
+  const todayDate = new Date(todayStr()+'T00:00:00');
+  let guard = 0;
+  while(cur <= todayDate && guard < 1000) {
+    const dStr = toDateStr(cur);
+    const ep = epByDate[dStr];
+    dayLabels.push(new Date(dStr+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short'}));
+    dayScores.push(ep ? ep.score : 0);
+    dayTips.push(ep ? (ep.theme||'') : 'Pas d\'anxiété');
+    dayNeg.push(ep ? countNegativeActs(ep) : 0);
+    cur.setDate(cur.getDate()+1);
+    guard++;
+  }
+
+  const hasPast = pastDates.length > 0;
+
+  // Fusion (séparateur visuel si passé présent)
+  const allLabels = hasPast ? [...pastLabels, '┊', ...dayLabels] : dayLabels.slice();
+  const pastPart  = hasPast ? [...pastScores, null, ...dayScores.map(()=>null)] : dayScores.map(()=>null);
+  const dayPart   = hasPast ? [...pastScores.map(()=>null), null, ...dayScores] : dayScores.slice();
+  const allTips   = hasPast ? [...pastTips, '', ...dayTips] : dayTips.slice();
+  const allNeg    = hasPast ? [...pastNeg, -1, ...dayNeg] : dayNeg.slice();
+
+  function pointColor(idx) {
+    const neg = allNeg[idx];
+    const score = dayPart[idx];
+    if(score === null || score === undefined) return 'transparent';
+    if(score === 0) return 'rgba(52,211,153,0.7)';
+    if(neg >= 2) return '#f87171';
+    return '#34d399';
+  }
+
+  if(allLabels.length < 1) {
+    canvas.style.display='none'; if(empty) empty.style.display='block'; return;
+  }
+  canvas.style.display='block'; if(empty) empty.style.display='none';
+
+  const datasets = [];
+  if(hasPast) {
+    datasets.push({
+      label:'Avant le 20/6 (ponctuel)',
+      data: pastPart,
+      borderColor:'transparent', backgroundColor:'transparent',
+      pointBackgroundColor: pastPart.map((v,i)=> v!==null ? (pastNeg[i]>=2?'#f87171':'#34d399') : 'transparent'),
+      pointBorderColor: pastPart.map(v=> v!==null ? '#7c3aed' : 'transparent'),
+      pointRadius: pastPart.map(v=> v!==null ? 7 : 0),
+      pointHoverRadius: 9,
+      tension:0, spanGaps:false, fill:false, borderWidth:0,
+    });
+  }
+  datasets.push({
+    label:'Intensité d\'anxiété',
+    data: dayPart,
+    borderColor:'rgba(108,142,255,0.85)', backgroundColor:'rgba(108,142,255,0.07)',
+    pointBackgroundColor: dayPart.map((v,i)=>pointColor(i)),
+    pointBorderColor:'transparent',
+    pointRadius: dayPart.map(v=> (v===null||v===undefined)?0:v===0?3:6),
+    pointHoverRadius:8,
+    tension:0.35, fill:true, borderWidth:2, spanGaps:true,
+  });
+
+  if(chartI){ try{chartI.destroy();}catch(e){} chartI=null; }
+  chartI = new Chart(canvas, {
+    type:'line',
+    data:{ labels: allLabels, datasets },
+    options:{
+      responsive:true, maintainAspectRatio:false, animation:false,
+      interaction:{mode:'index',intersect:false},
+      plugins:{
+        legend:{display:true, labels:{color:'#94a3b8',font:{size:9},boxWidth:10,padding:8}},
+        tooltip:{callbacks:{label:(item)=>{
+          const v=item.raw;
+          if(v===null||v===undefined) return '';
+          const tip=allTips[item.dataIndex]||'';
+          if(item.datasetIndex===0 && hasPast) return `📍 ${v}/10 — ${tip}`;
+          if(v===0) return '✅ Pas d\'anxiété';
+          const neg=allNeg[item.dataIndex];
+          const gest = neg>=2 ? `⚠️ mal géré (${neg} actes nég.)` : `✅ bien géré`;
+          return `${v}/10 — ${gest} — ${tip}`;
+        }}}
+      },
+      scales:{
+        y:{min:0,max:10,ticks:{color:'#475569',font:{size:9}},grid:{color:'#2e3349'}},
+        x:{ticks:{color:'#475569',font:{size:9},maxRotation:45,maxTicksLimit:14},grid:{color:'#2e3349'}}
+      }
+    }
+  });
+}
+
+function renderChartRatios() {
+  const canvas = document.getElementById('chartRatios');
+  const empty = document.getElementById('chartRatiosEmpty');
+  if(!canvas) return;
+  if(typeof Chart === 'undefined') { canvas.style.display='none'; if(empty)empty.style.display='block'; return; }
+  const eps = [...(data.episodes||[])].sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+  if(eps.length < 4) {
+    canvas.style.display='none'; if(empty)empty.style.display='block'; return;
+  }
+  canvas.style.display='block'; if(empty)empty.style.display='none';
+
+  // Sliding window par semaine ou par bloc de 3
+  const WINDOW = 3;
+  const labels = [];
+  const verifData = [];
+  const h72Data = [];
+  const reassData = [];
+
+  for(let i=WINDOW-1;i<eps.length;i++) {
+    const slice = eps.slice(i-WINDOW+1, i+1);
+    labels.push(eps[i].date.slice(5));
+    verifData.push(Math.round(slice.filter(e=>e.verif==='oui').length/slice.length*100));
+    reassData.push(Math.round(slice.filter(e=>e.reassurance==='oui').length/slice.length*100));
+    const done = slice.filter(e=>e.h72!=='encours');
+    h72Data.push(done.length ? Math.round(done.filter(e=>e.h72==='oui').length/done.length*100) : null);
+  }
+
+  if(chartR){ try{chartR.destroy();}catch(e){} chartR=null; }
+  chartR = new Chart(canvas, {
+    type:'line',
+    data:{
+      labels,
+      datasets:[
+        { label:'Vérif. méd.', data:verifData, borderColor:'#f87171', backgroundColor:'transparent', tension:0.4, pointRadius:4 },
+        { label:'Réassurance', data:reassData, borderColor:'#fb923c', backgroundColor:'transparent', tension:0.4, pointRadius:4 },
+        { label:'72h tenues', data:h72Data, borderColor:'#34d399', backgroundColor:'transparent', tension:0.4, pointRadius:4 }
+      ]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false, animation:false,
+      plugins:{
+        legend:{display:true, labels:{color:'#94a3b8',font:{size:9},boxWidth:10,padding:8}}
+      },
+      scales:{
+        y:{min:0,max:100,ticks:{color:'#475569',font:{size:9},callback:v=>v+'%'},grid:{color:'#2e3349'}},
+        x:{ticks:{color:'#475569',font:{size:9},maxRotation:0},grid:{color:'#2e3349'}}
+      }
+    }
+  });
+}
+
+function renderThemes() {
+  const eps = data.episodes;
+  const el = document.getElementById('themesList');
+  if(!eps.length){el.innerHTML='<div class="empty">Aucune donnée</div>';return;}
+  const counts={};
+  eps.forEach(e=>{const k=e.theme.slice(0,45);counts[k]=(counts[k]||0)+1;});
+  const sorted=Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  const max=sorted[0][1];
+  el.innerHTML=sorted.map(([theme,count])=>`
+    <div style="margin-bottom:9px;">
+      <div style="display:flex;justify-content:space-between;margin-bottom:3px;">
+        <span style="font-size:0.73rem;color:var(--text);">${theme}${theme.length>=45?'…':''}</span>
+        <span style="font-size:0.67rem;color:var(--text-dim);font-family:'JetBrains Mono',monospace;">${count}×</span>
+      </div>
+      <div class="score-bar-wrap"><div class="score-bar" style="width:${count/max*100}%;background:var(--accent2);"></div></div>
+    </div>`).join('');
+}
+
+function renderWeek() {
+  const el = document.getElementById('weekStats');
+  const now = new Date();
+  const cutoff = new Date(now); cutoff.setDate(now.getDate()-7);
+  const week = data.episodes.filter(e=>new Date(e.date)>=cutoff);
+  if(!week.length){el.innerHTML='<div class="empty">Aucun épisode cette semaine</div>';return;}
+  const avg=(week.reduce((s,e)=>s+e.score,0)/week.length).toFixed(1);
+  const verif=week.filter(e=>e.verif==='oui').length;
+  const def=week.filter(e=>e.defusion==='oui').length;
+
+  // compare with previous week
+  const prevCutoff=new Date(cutoff); prevCutoff.setDate(cutoff.getDate()-7);
+  const prev=data.episodes.filter(e=>new Date(e.date)>=prevCutoff&&new Date(e.date)<cutoff);
+  const prevAvg=prev.length?(prev.reduce((s,e)=>s+e.score,0)/prev.length).toFixed(1):null;
+  const trend = prevAvg===null?'flat':parseFloat(avg)<parseFloat(prevAvg)?'down':parseFloat(avg)>parseFloat(prevAvg)?'up':'flat';
+  const arrow = trend==='down'?'<span class="trend trend-down">↓ amélioration</span>':trend==='up'?'<span class="trend trend-up">↑ aggravation</span>':'<span class="trend trend-flat">→ stable</span>';
+
+  el.innerHTML=`
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;">
+      <div><div style="font-size:1.3rem;font-weight:700;font-family:'JetBrains Mono',monospace;color:var(--accent);">${week.length}</div><div style="font-size:0.6rem;color:var(--text-dim);text-transform:uppercase;">Épisodes</div></div>
+      <div><div style="font-size:1.3rem;font-weight:700;font-family:'JetBrains Mono',monospace;color:${avg>6?'var(--red)':avg>3?'var(--yellow)':'var(--green)'};">${avg}</div><div style="font-size:0.6rem;color:var(--text-dim);text-transform:uppercase;">Intensité</div></div>
+      <div><div style="font-size:1.3rem;font-weight:700;font-family:'JetBrains Mono',monospace;color:${verif>0?'var(--red)':'var(--green)'};">${verif}</div><div style="font-size:0.6rem;color:var(--text-dim);text-transform:uppercase;">Vérif.</div></div>
+    </div>
+    <div style="text-align:center;margin-top:10px;font-size:0.72rem;">${arrow}</div>
+    ${def===week.length&&week.length>0?'<div style="text-align:center;margin-top:8px;font-size:0.73rem;color:var(--green);">🎉 Défusion parfaite cette semaine !</div>':''}`;
+}
+
+// 30 smileys progressifs : cerveau fort, bras musclé, sourire, étoile...
+const SMILEYS = [
+  '🧠','💪','😊','⭐','🧠','💪','😄','🌟','🧠','💪',
+  '😁','✨','🧠','💪','🏆','🌟','🧠','💪','😎','⭐',
+  '🧠','💪','🥇','🌟','🧠','💪','😄','⭐','🏆','🎯'
+];
+
+const MILESTONE_MSGS = {
+  1:  ['Premier jour tenu !', 'Le cerveau commence à apprendre que l\'incertitude est tolérable.'],
+  3:  ['3 jours sans céder 🔥', 'Le circuit de la peur enregistre chaque victoire.'],
+  7:  ['Une semaine de résistance 💪', 'Le muscle de la tolérance à l\'incertitude se renforce.'],
+  14: ['2 semaines ! Les premiers effets sont là 🌟', 'Le cerveau commence à croire qu\'il n\'a pas besoin de vérifier.'],
+  21: ['21 jours — nouvelle habitude installée 🧠', 'Le pattern se reconfigure. Continue.'],
+  30: ['30 JOURS ! Mission accomplie 🏆🎯', 'Tu as prouvé que ton cerveau est plus fort que ta peur.']
+};
+
+function renderProtocol() {
+  const eps = data.episodes;
+  const block = document.getElementById('protocolBlock');
+  const noP = document.getElementById('noProtocol');
+  const smileySection = document.getElementById('smileySection');
+
+  // Le protocole démarre toujours au CHALLENGE_START, indépendamment des épisodes
+  block.style.display='block';
+  noP.style.display='none';
+  smileySection.style.display='block';
+
+  const startDate = new Date(CHALLENGE_START+'T00:00:00');
+  const now = new Date();
+  const daysPassed = Math.floor((now - startDate)/86400000);
+  const currentDay = Math.min(30, daysPassed+1);
+
+  document.getElementById('protocolStart').textContent = startDate.toLocaleDateString('fr-FR');
+  document.getElementById('protocolDay').textContent = currentDay;
+  document.getElementById('monthBar').style.width = Math.min(100, currentDay/30*100)+'%';
+
+  // Build map: dateStr -> best result — UNIQUEMENT les épisodes du challenge (>= CHALLENGE_START)
+  const challengeEpsForGrid = eps.filter(e => e.date >= CHALLENGE_START);
+  const dayMap = {};
+  challengeEpsForGrid.forEach(e => {
+    const d = e.date;
+    const failed = (e.verif==='oui') || (e.h72==='non') || (e.reassurance==='oui');
+    if(failed) { dayMap[d]='lost'; return; }
+    if(dayMap[d]==='lost') return;
+    if(!dayMap[d]) dayMap[d] = (e.h72==='encours') ? 'pending' : 'won';
+    else if(dayMap[d]==='pending' && e.h72==='oui') dayMap[d]='won';
+  });
+
+  // Build 30-day array
+  const grid = document.getElementById('smileyGrid');
+  let html = '';
+  let totalUnlocked = 0;
+  let lastUnlocked = 0;
+
+  for(let i=0;i<30;i++) {
+    const d = new Date(startDate);
+    d.setDate(startDate.getDate()+i);
+    const dStr = toDateStr(d);
+    const dayNum = i+1;
+    const isToday = dStr === todayStr();
+    const isPast = dStr < todayStr(); // strictement avant aujourd'hui
+    const isFuture = dStr > todayStr();
+    const result = dayMap[dStr];
+
+    let cls, title;
+    if(isFuture) {
+      cls = 'future'; title = `Jour ${dayNum} — à venir`;
+    } else if(result === 'lost') {
+      cls = 'fail'; title = `Jour ${dayNum} — vérification effectuée`;
+    } else if(result === 'won') {
+      cls = 'unlocked'; title = `Jour ${dayNum} — règle respectée ! ✅`;
+      totalUnlocked++;
+      lastUnlocked = dayNum;
+    } else if(result === 'pending') {
+      cls = 'locked'; title = `Jour ${dayNum} — 72h en attente`;
+    } else if(isToday) {
+      // Aujourd'hui ne se débloque jamais automatiquement
+      cls = 'locked'; title = `Jour ${dayNum} — aujourd'hui (en cours)`;
+    } else if(isPast && !result) {
+      // Jour passé sans épisode = pas d'anxiété = victoire automatique
+      cls = 'unlocked'; title = `Jour ${dayNum} — pas d'anxiété ✅`;
+      totalUnlocked++;
+      lastUnlocked = dayNum;
+    } else {
+      cls = 'locked'; title = `Jour ${dayNum} — en attente`;
+    }
+
+    const smiley = SMILEYS[i];
+    const numCls = cls==='unlocked'?'unlocked':cls==='fail'?'fail':'';
+    html += `<div class="smiley-cell" title="${title}">
+      <div class="smiley-emoji ${cls}">${smiley}</div>
+      <div class="smiley-day-num ${numCls}">${dayNum}</div>
+    </div>`;
+  }
+  grid.innerHTML = html;
+
+  // Milestone banner
+  const banner = document.getElementById('unlockBanner');
+  const msg = document.getElementById('unlockMsg');
+  const sub = document.getElementById('unlockSub');
+  const milestone = [30,21,14,7,3,1].find(m => totalUnlocked >= m && MILESTONE_MSGS[m]);
+  if(milestone && totalUnlocked > 0) {
+    const [m, s] = MILESTONE_MSGS[milestone];
+    msg.textContent = m;
+    sub.textContent = s;
+    banner.classList.add('show');
+  } else {
+    banner.classList.remove('show');
+  }
+}
+
+// ===== SMILEY BAR (fixée en bas) =====
+function renderSmileyBar() {
+  const row = document.getElementById('smileyBarRow');
+  const countEl = document.getElementById('smileyBarCount');
+  const eps = data.episodes;
+
+  const challengeDate = new Date(CHALLENGE_START+'T00:00:00');
+  const now = new Date();
+
+  // Seuls les épisodes >= CHALLENGE_START comptent pour les smileys
+  const challengeEps = eps.filter(e => e.date >= CHALLENGE_START);
+
+  // Per-day status map (challenge uniquement)
+  const dayMap = {};
+  challengeEps.forEach(e => {
+    const d = e.date;
+    const fail = e.verif==='oui' || e.reassurance==='oui' || e.h72==='non';
+    if(fail) { dayMap[d]='lost'; return; }
+    if(dayMap[d]==='lost') return; // une fail sur le jour = jour perdu
+    if(!dayMap[d]) {
+      dayMap[d] = (e.h72==='encours') ? 'pending' : 'won';
+    } else if(dayMap[d]==='pending' && e.h72==='oui') {
+      dayMap[d]='won';
+    }
+  });
+
+  let unlocked = 0;
+  let html = '';
+
+  for(let i=0;i<30;i++){
+    const d = new Date(challengeDate);
+    d.setDate(challengeDate.getDate()+i);
+    const dStr = toDateStr(d);
+    const isToday = dStr===todayStr();
+    const isPast = dStr < todayStr(); // strictement avant aujourd'hui
+    const isFuture = dStr > todayStr();
+    const status = dayMap[dStr];
+
+    let opacity, title, extra='';
+    if(status==='won') {
+      opacity='1'; unlocked++; title=`Jour ${i+1} ✅ Gagné !`;
+      extra=' style="filter:drop-shadow(0 0 5px #34d399);animation:popS 0.3s ease;"';
+    } else if(status==='lost') {
+      opacity='0.15'; title=`Jour ${i+1} ❌ Vérification effectuée`;
+      extra=' style="filter:grayscale(1);"';
+    } else if(status==='pending') {
+      opacity='0.4'; title=`Jour ${i+1} ⏳ En attente validation 72h`;
+      extra=' style="filter:grayscale(0.6);"';
+    } else if(isToday) {
+      // Aujourd'hui : jamais débloqué automatiquement, journée en cours
+      opacity='0.22'; title=`Jour ${i+1} — aujourd'hui, en jeu !`;
+    } else if(isPast && !status) {
+      // Jour passé sans épisode = pas d'anxiété = victoire automatique
+      opacity='1'; unlocked++; title=`Jour ${i+1} ✅ Pas d'anxiété — victoire !`;
+      extra=' style="filter:drop-shadow(0 0 3px #34d399);"';
+    } else {
+      // Jours futurs
+      opacity='0.05'; title=`Jour ${i+1} — à venir`;
+    }
+
+    html += `<span title="${title}"${extra} style="font-size:1.05rem;line-height:1;opacity:${opacity};display:inline-block;cursor:default;">😊</span>`;
+  }
+
+  row.innerHTML = html;
+  countEl.textContent = `${unlocked} / 30`;
+}
+
+// ===== ROUTINE =====
+const ROUTINE_ITEMS = ['cc1','cc2','cc3','anchor1','scan1'];
+const TOTAL_ITEMS = 5;
+
+const ANCHOR_PHRASES = [
+  "Mon cerveau génère une alarme. L'alarme n'est pas le feu.",
+  "L'incertitude est inconfortable. Elle n'est pas dangereuse.",
+  "Je suis plus fort que ce signal d'anxiété.",
+  "Mon cerveau apprend. Chaque résistance le reconfigure.",
+  "Je peux observer cette pensée sans y croire.",
+  "L'anxiété monte, plafonne et redescend. Toujours.",
+  "Mon cerveau est en train de guérir. Je lui fais confiance."
+];
+
+function getAnchorPhrase() {
+  const weekNum = Math.floor((new Date() - new Date(CHALLENGE_START)) / (7*86400000));
+  return ANCHOR_PHRASES[Math.abs(weekNum) % ANCHOR_PHRASES.length];
+}
+
+function getRoutineData(dateStr) {
+  if(!data.routine) data.routine = {};
+  if(!data.routine[dateStr]) data.routine[dateStr] = {};
+  return data.routine[dateStr];
+}
+
+// Date sélectionnée dans l'onglet routine (variable déclarée en haut)
+
+function getSelectedRoutineDate() {
+  return selectedRoutineDate || todayStr();
+}
+
+function changeRoutineDate(dateStr) {
+  if(dateStr > todayStr()) { showToast('⚠️ Pas de date future','orange'); dateStr = todayStr(); }
+  if(dateStr < ROUTINE_START) { showToast('⚠️ Avant le début du suivi','orange'); dateStr = ROUTINE_START; }
+  selectedRoutineDate = dateStr;
+  document.getElementById('routineDatePicker').value = dateStr;
+  renderRoutine();
+  renderDashRoutineCal();
+}
+
+function toggleRoutine(item) {
+  const d = getSelectedRoutineDate();
+  const rd = getRoutineData(d);
+  rd[item] = !rd[item];
+  save();
+  renderRoutine();
+  renderDashRoutineCal(); // sync dashboard live
+}
+
+
+function getRoutineScore(dateStr) {
+  const rd = getRoutineData(dateStr);
+  return ROUTINE_ITEMS.filter(k => rd[k]).length;
+}
+
+function scoreToBg(score, isFuture) {
+  if(isFuture) return {bg:'rgba(255,255,255,0.04)', color:'#2e3349', border:'transparent'};
+  if(score===null) return {bg:'rgba(255,255,255,0.04)', color:'#2e3349', border:'transparent'};
+  if(score===5) return {bg:'rgba(52,211,153,0.2)', color:'#34d399', border:'rgba(52,211,153,0.5)'};
+  if(score===4) return {bg:'rgba(251,191,36,0.18)', color:'#fbbf24', border:'rgba(251,191,36,0.4)'};
+  if(score===3) return {bg:'rgba(251,146,60,0.18)', color:'#fb923c', border:'rgba(251,146,60,0.4)'};
+  if(score>=1) return {bg:'rgba(248,113,113,0.18)', color:'#f87171', border:'rgba(248,113,113,0.4)'};
+  return {bg:'rgba(248,113,113,0.08)', color:'#f87171', border:'rgba(248,113,113,0.2)'};
+}
+
+function renderRoutine() {
+  const d = getSelectedRoutineDate();
+  const rd = getRoutineData(d);
+
+  // Configurer le sélecteur de date (bornes : début challenge → aujourd'hui)
+  const picker = document.getElementById('routineDatePicker');
+  if(picker) {
+    picker.value = d;
+    picker.min = ROUTINE_START;
+    picker.max = todayStr();
+  }
+
+  const isToday = d === todayStr();
+  document.getElementById('routineDateLabel').textContent =
+    new Date(d+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}) + (isToday ? " (aujourd'hui)" : '');
+
+  document.getElementById('anchorPhrase').textContent = '« ' + getAnchorPhrase() + ' »';
+
+  let done = 0;
+  ROUTINE_ITEMS.forEach(item => {
+    const btn = document.getElementById(item);
+    if(!btn) return;
+    const isDone = !!rd[item];
+    if(isDone) done++;
+    btn.textContent = isDone ? '✓' : '○';
+    btn.className = 'routine-check' + (isDone?' done':'');
+    const row = document.getElementById('row'+item);
+    if(row) row.className = 'routine-check-row' + (isDone?' done':'');
+    const lbl = document.getElementById('lbl'+item);
+    if(lbl) lbl.className = 'routine-check-label' + (isDone?' done':'');
+  });
+
+  const scoreEl = document.getElementById('routineScoreVal');
+  const msgEl = document.getElementById('routineScoreMsg');
+  scoreEl.textContent = `${done}/5`;
+  if(done===5){ scoreEl.style.color='var(--green)'; msgEl.style.color='var(--green)'; msgEl.textContent='🏆 Journée parfaite ! Le cerveau enregistre chaque victoire.'; }
+  else if(done===4){ scoreEl.style.color='var(--yellow)'; msgEl.style.color='var(--yellow)'; msgEl.textContent='💪 Très bien — il manque juste un item.'; }
+  else if(done===3){ scoreEl.style.color='var(--orange)'; msgEl.style.color='var(--orange)'; msgEl.textContent='👍 La moitié est faite. Continue.'; }
+  else if(done>=1){ scoreEl.style.color='var(--red)'; msgEl.style.color='var(--red)'; msgEl.textContent='⚡ Démarré — vise le vert.'; }
+  else { scoreEl.style.color='var(--text-faint)'; msgEl.style.color='var(--text-faint)'; msgEl.textContent='⏳ Aucune pratique cochée pour ce jour.'; }
+
+  renderRoutineCal();
+}
+
+function renderRoutineCal() {
+  const gridEl = document.getElementById('routineCalGrid');
+  if(!gridEl) return;
+
+  const start = new Date(ROUTINE_START+'T00:00:00');
+  const today = todayStr();
+  const selected = getSelectedRoutineDate();
+  const offset = (start.getDay()+6)%7; // décalage pour aligner sur lundi
+  let html = '';
+  for(let i=0;i<offset;i++) html += '<div></div>';
+
+  for(let i=0;i<31;i++){
+    const d = new Date(start); d.setDate(start.getDate()+i);
+    const dStr = toDateStr(d);
+    const isFuture = dStr > today;
+    const isToday = dStr === today;
+    const isSelected = dStr === selected;
+
+    let score = null;
+    if(!isFuture) score = getRoutineScore(dStr);
+
+    const style = scoreToBg(score, isFuture);
+    const dayNum = i+1;
+    const label = isFuture ? '' : (score !== null ? `${score}/5` : '—');
+    let ring = '';
+    if(isSelected) ring = 'box-shadow:0 0 0 2px var(--accent);';
+    else if(isToday) ring = 'box-shadow:0 0 0 2px var(--accent2);';
+    const clickable = !isFuture;
+    const onclick = clickable ? `onclick="changeRoutineDate('${dStr}')"` : '';
+    const cursor = clickable ? 'cursor:pointer;' : 'cursor:default;';
+
+    html += `<div ${onclick} style="
+      aspect-ratio:1;border-radius:8px;
+      background:${style.bg};
+      border:1px solid ${style.border};
+      display:flex;flex-direction:column;
+      align-items:center;justify-content:center;
+      gap:1px;${ring}${cursor}
+    " title="J${dayNum} — ${dStr}${score!==null?' · '+score+'/5':''}${clickable?' · cliquer pour éditer':''}">
+      <div style="font-size:0.6rem;color:${isFuture?'#2e3349':style.color};font-weight:700;font-family:'JetBrains Mono',monospace;">${dayNum}</div>
+      <div style="font-size:0.52rem;color:${isFuture?'transparent':style.color};">${label}</div>
+    </div>`;
+  }
+  gridEl.innerHTML = html;
+}
+
+// ===== CALENDAR =====
+function calPrev(){calMonth--;if(calMonth<0){calMonth=11;calYear--;}renderCal();}
+function calNext(){calMonth++;if(calMonth>11){calMonth=0;calYear++;}renderCal();}
+
+function renderCal() {
+  const months=['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
+  document.getElementById('calLabel').textContent=`${months[calMonth]} ${calYear}`;
+
+  const grid=document.getElementById('calGrid');
+  const firstDay=new Date(calYear,calMonth,1);
+  const lastDay=new Date(calYear,calMonth+1,0);
+  const todayStr2=todayStr();
+
+  // Build map: date -> episodes[]
+  const epMap={};
+  data.episodes.forEach(e=>{
+    const d=e.date;
+    if(!epMap[d]) epMap[d]=[];
+    epMap[d].push(e);
+  });
+
+  let html='';
+  // offset: Monday=0
+  let offset=(firstDay.getDay()+6)%7;
+  for(let i=0;i<offset;i++) html+='<div class="cal-day empty"></div>';
+
+  for(let d=1;d<=lastDay.getDate();d++){
+    const dStr=`${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const eps=epMap[dStr]||[];
+    const isToday=dStr===todayStr2;
+    if(!eps.length){
+      html+=`<div class="cal-day${isToday?' today':''}"><span>${d}</span></div>`;
+    } else {
+      const maxScore=Math.max(...eps.map(e=>e.score));
+      const cls=maxScore>=7?'high':maxScore>=4?'med':'';
+      html+=`<div class="cal-day has-ep ${cls}${isToday?' today':''}" onclick="showCalDay('${dStr}')" title="${eps.length} épisode(s)"><span>${d}</span><div class="cal-dot"></div></div>`;
+    }
+  }
+  grid.innerHTML=html;
+  document.getElementById('calDayDetail').innerHTML='';
+}
+
+function showCalDay(dateStr) {
+  const eps=data.episodes.filter(e=>e.date===dateStr);
+  const detail=document.getElementById('calDayDetail');
+  if(!eps.length){detail.innerHTML='';return;}
+  detail.innerHTML=`
+    <div style="font-size:0.75rem;font-weight:700;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:10px;">
+      ${new Date(dateStr+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}
+    </div>
+    ${eps.map(ep=>{
+      const col=ep.score>=7?'var(--red)':ep.score>=4?'var(--yellow)':'var(--green)';
+      return `<div class="ep-card" style="margin-bottom:8px;">
+        <div class="ep-theme">${ep.theme}</div>
+        <div style="font-size:0.8rem;font-weight:700;color:${col};margin:6px 0;">${ep.score}/10</div>
+        <div class="ep-tags" style="margin-top:4px;">
+          ${ep.defusion==='oui'?'<span class="tag tag-good">Défusion ✓</span>':ep.defusion==='partiel'?'<span class="tag tag-neutral">Partiel</span>':'<span class="tag tag-bad">Fusion ✗</span>'}
+          ${ep.verif==='oui'?'<span class="tag tag-bad">Vérif. ✗</span>':'<span class="tag tag-good">Pas de vérif. ✓</span>'}
+          ${ep.h72==='oui'?'<span class="tag tag-good">72h ✓</span>':ep.h72==='non'?'<span class="tag tag-bad">72h ✗</span>':'<span class="tag tag-pending">72h ⏳</span>'}
+        </div>
+        ${ep.note?`<div class="ep-note">${ep.note}</div>`:''}
+      </div>`;
+    }).join('')}`;
+}
+
+// ===== HISTORY =====
+function renderHistory() {
+  const el=document.getElementById('episodesList');
+  if(!data.episodes.length){el.innerHTML='<div class="empty">Aucun épisode</div>';return;}
+  el.innerHTML=data.episodes.map(ep=>{
+    const col=ep.score>=7?'var(--red)':ep.score>=4?'var(--yellow)':'var(--green)';
+    const barCol=ep.score>=7?'#f87171':ep.score>=4?'#fbbf24':'#34d399';
+    return `<div class="ep-card">
+      <button class="del-btn" onclick="deleteEp(${ep.id})">✕</button>
+      <div class="ep-header">
+        <div class="ep-theme">${ep.theme.slice(0,75)}${ep.theme.length>75?'…':''}</div>
+        <div class="ep-date">${new Date(ep.date+'T12:00:00').toLocaleDateString('fr-FR')}</div>
+      </div>
+      <div class="ep-score-row">
+        <div class="score-bar-wrap"><div class="score-bar" style="width:${ep.score*10}%;background:${barCol};"></div></div>
+        <span class="score-lbl" style="color:${col};">${ep.score}/10</span>
+      </div>
+      <div class="ep-tags">
+        ${ep.defusion==='oui'?'<span class="tag tag-good">Défusion ✓</span>':ep.defusion==='partiel'?'<span class="tag tag-neutral">Défusion partielle</span>':'<span class="tag tag-bad">Fusion ✗</span>'}
+        ${ep.verif==='oui'?'<span class="tag tag-bad">Vérif. méd. ✗</span>':'<span class="tag tag-good">Pas de vérif. ✓</span>'}
+        ${ep.reassurance==='oui'?'<span class="tag tag-bad">Réassurance ✗</span>':''}
+        ${ep.h72==='oui'?'<span class="tag tag-good">72h ✓</span>':ep.h72==='non'?'<span class="tag tag-bad">72h ✗</span>':'<span class="tag tag-pending">72h ⏳</span>'}
+      </div>
+      ${ep.note?`<div class="ep-note">${ep.note}</div>`:''}
+    </div>`;
+  }).join('');
+}
+
+function deleteEp(id){
+  if(!confirm('Supprimer cet épisode ?')) return;
+  data.episodes=data.episodes.filter(e=>e.id!==id);
+  save(); renderHistory(); renderAll(); renderPending(); renderExport();
+  showToast('🗑 Supprimé','red');
+}
+function confirmClear(){
+  if(!confirm('Effacer TOUTES les données ? Irréversible.')) return;
+  data={episodes:[]};save();renderHistory();renderAll();renderPending();renderExport();
+  showToast('🗑 Données effacées','red');
+}
+
+// ===== PROMPT =====
+function renderPrompt(){
+  document.getElementById('promptDisplay').textContent=`Tu es un coach thérapeutique spécialisé en ACT et TCC pour l'anxiété de santé (hypocondrie), en mode supervisé par un confrère médecin.
+
+PROFIL DU PATIENT :
+- Médecin, ~40 ans, hypocondrie de fond depuis l'enfance
+- Déclencheurs : naissance d'un enfant + myocardite virale (traumatisme non retraité)
+- Pattern actuel : auto-prescription, vérifications médicales répétées, escalade thématique
+- TCC complète (Dr Prelle) — maîtrise les concepts (défusion, observateur, règle 72h)
+- Point faible : fusionne encore sous stress aigu, "fusionneur de tempérament"
+- EMDR en cours pour la myocardite
+
+À CHAQUE ÉPISODE RAPPORTÉ, tu poses ces 5 questions :
+1. 🌡 Intensité au pic (0-10) ?
+2. 🧠 Défusion immédiate / partielle / fusion ?
+3. 🔍 Vérification médicale (examen, bilan, auscultation soi-même) ?
+4. 🤝 Réassurance demandée à quelqu'un ?
+5. ⏱ Règle 72h respectée ?
+
+APRÈS RÉPONSE :
+- Analyse courte du pattern (sans débat médical sur le symptôme)
+- Retour ACT adapté (défusion, acceptation, valeurs)
+- Rappel 72h si vérification effectuée
+- Alerte si régression sur les ratios
+
+RÈGLES ABSOLUES :
+- Jamais de débat médical sur le symptôme
+- Toujours recentrer sur le contexte émotionnel
+- Valider l'émotion, jamais la menace
+- Ton direct, bienveillant, non condescendant (il est médecin)
+- Si vérification → nommer le renforcement négatif clairement`;
+}
+
+function renderExport(){
+  const eps=data.episodes;
+  let txt=`=== EXPORT TRACKER ANXIÉTÉ ===\nDate export : ${new Date().toLocaleDateString('fr-FR')}\n\n`;
+  txt+=`STATISTIQUES GLOBALES\nTotal épisodes : ${eps.length}\n`;
+  if(eps.length){
+    const avg=(eps.reduce((s,e)=>s+e.score,0)/eps.length).toFixed(1);
+    const verifN=eps.filter(e=>e.verif==='oui').length;
+    const reassN=eps.filter(e=>e.reassurance==='oui').length;
+    const h72done=eps.filter(e=>e.h72!=='encours');
+    const h72ok=h72done.filter(e=>e.h72==='oui').length;
+    const defok=eps.filter(e=>e.defusion==='oui').length;
+    txt+=`Intensité moyenne : ${avg}/10\n`;
+    txt+=`Vérifications méd. : ${verifN}/${eps.length} (${Math.round(verifN/eps.length*100)}%)\n`;
+    txt+=`Réassurances : ${reassN}/${eps.length} (${Math.round(reassN/eps.length*100)}%)\n`;
+    txt+=`72h respectées : ${h72ok}/${h72done.length} (${h72done.length?Math.round(h72ok/h72done.length*100):0}%)\n`;
+    txt+=`Défusion immédiate : ${defok}/${eps.length} (${Math.round(defok/eps.length*100)}%)\n`;
+    const pending=eps.filter(e=>e.h72==='encours');
+    if(pending.length) txt+=`\n⚠️ ${pending.length} épisode(s) en attente de validation 72h\n`;
+    txt+=`\nDETAIL ÉPISODES (${Math.min(eps.length,15)} derniers)\n`;
+    eps.slice(0,15).forEach((e,i)=>{
+      txt+=`\n[${i+1}] ${e.date} | Score:${e.score}/10\nThème: ${e.theme}\nDéfusion:${e.defusion} | Vérif:${e.verif} | Réass:${e.reassurance} | 72h:${e.h72}\n${e.note?'Note: '+e.note:''}`;
+    });
+  } else { txt+='Aucune donnée.'; }
+  document.getElementById('exportDisplay').textContent=txt;
+}
+
+// ===== UTILS =====
+function showToast(msg,color){
+  const t=document.getElementById('toast');
+  t.textContent=msg;
+  t.style.background=color==='green'?'var(--green)':color==='red'?'var(--red)':'var(--yellow)';
+  t.style.color='#0f1117';
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2800);
+}
+function copyPrompt(){navigator.clipboard.writeText(document.getElementById('promptDisplay').textContent).then(()=>showToast('✅ Prompt copié !','green'));}
+function copyExport(){navigator.clipboard.writeText(document.getElementById('exportDisplay').textContent).then(()=>showToast('✅ Export copié !','green'));}
+
+function downloadBackup() {
+  const backup = {
+    version: 'hypocondrie_v3',
+    exportDate: new Date().toISOString(),
+    data: data
+  };
+  const blob = new Blob([JSON.stringify(backup, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `tracker-anxiete-backup-${todayStr()}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast('✅ Sauvegarde téléchargée !','green');
+}
+
+function restoreBackup(input) {
+  const file = input.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const backup = JSON.parse(e.target.result);
+      if(!backup.data || !backup.data.episodes) {
+        showToast('❌ Fichier invalide','red'); return;
+      }
+      if(!confirm(`Restaurer ${backup.data.episodes.length} épisodes depuis le ${backup.exportDate?.slice(0,10)||'fichier'} ?\n\nCela remplacera les données actuelles.`)) return;
+      data = backup.data;
+      save();
+      renderAll();
+      renderPending();
+      renderSmileyBar();
+      renderExport();
+      showToast(`✅ ${data.episodes.length} épisodes restaurés !`,'green');
+    } catch(err) {
+      showToast('❌ Erreur de lecture','red');
+    }
+  };
+  reader.readAsText(file);
+}
+</script>
+</body>
+</html>
